@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Flappy Bird Clone</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #70c5ce; font-family: sans-serif; }
+        canvas { display: block; margin: 0 auto; background: #70c5ce; }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Set canvas size to screen size
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// Game constants
+let birdY = canvas.height / 2;
+let velocity = 0;
+let gravity = 0.25;
+let jump = -4.5;
+let score = 0;
+let pipes = [];
+let frame = 0;
+
+// Bird object
+function drawBird() {
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(50, birdY, 30, 30);
+}
+
+// Pipe object
+function createPipe() {
+    let gap = 150;
+    let minHeight = 50;
+    let height = Math.floor(Math.random() * (canvas.height - gap - minHeight * 2)) + minHeight;
+    pipes.push({ x: canvas.width, top: height, bottom: canvas.height - height - gap });
+}
+
+function drawPipes() {
+    ctx.fillStyle = "green";
+    pipes.forEach((pipe, index) => {
+        pipe.x -= 2;
+        // Top pipe
+        ctx.fillRect(pipe.x, 0, 50, pipe.top);
+        // Bottom pipe
+        ctx.fillRect(pipe.x, canvas.height - pipe.bottom, 50, pipe.bottom);
+
+        // Remove off-screen pipes
+        if (pipe.x + 50 < 0) {
+            pipes.splice(index, 1);
+            score++;
+        }
+
+        // Collision detection
+        if (50 + 30 > pipe.x && 50 < pipe.x + 50) {
+            if (birdY < pipe.top || birdY + 30 > canvas.height - pipe.bottom) {
+                resetGame();
+            }
+        }
+    });
+}
+
+function resetGame() {
+    birdY = canvas.height / 2;
+    velocity = 0;
+    pipes = [];
+    score = 0;
+}
+
+function update() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Bird physics
+    velocity += gravity;
+    birdY += velocity;
+    
+    // Floor/Ceiling collision
+    if (birdY + 30 > canvas.height || birdY < 0) resetGame();
+
+    drawBird();
+    drawPipes();
+
+    // Spawn pipes every 100 frames
+    if (frame % 100 === 0) createPipe();
+    
+    // Score display
+    ctx.fillStyle = "white";
+    ctx.font = "30px Arial";
+    ctx.fillText("Score: " + score, 20, 50);
+
+    frame++;
+    requestAnimationFrame(update);
+}
+
+// Controls
+window.addEventListener("mousedown", () => velocity = jump);
+window.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    velocity = jump;
+});
+
+update();
+</script>
+</body>
+</html>
